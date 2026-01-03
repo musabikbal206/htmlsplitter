@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple HTML Splitter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #1e1e1e; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+        
+        .tab-btn.active { background-color: white; color: #0f172a; box-shadow: inset 0 -2px 0 0 #2563eb; }
+        .code-html { color: #e2e8f0; }
+        .code-css { color: #93c5fd; }
+        .code-js { color: #fde047; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans min-h-screen p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        
+        <!-- Header -->
+        <header class="mb-6 flex flex-col xl:flex-row items-center justify-between gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-slate-800 flex items-center gap-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-600"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+                    <span>Simple HTML Splitter</span>
+                </h1>
+                <p class="text-slate-500 mt-1">Extracts inline CSS & JS into separate files. Download as Zip.</p>
+            </div>
+            
+            <div class="flex flex-wrap gap-3 items-center">
+                <input type="file" id="fileInput" accept=".html,.htm" class="hidden" />
+                <button onclick="document.getElementById('fileInput').click()" class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Import
+                </button>
+                <button onclick="resetApp()" class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors">
+                    Reset
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 h-[calc(100vh-12rem)] min-h-[600px]">
+            
+            <!-- Left Column: Input -->
+            <div class="flex flex-col bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="flex items-center justify-between px-4 py-3 bg-slate-100 border-b border-slate-200">
+                    <div class="flex items-center gap-2 text-slate-700 font-semibold">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                        <span>Input Source</span>
+                    </div>
+                    <span id="fileNameDisplay" class="text-xs text-slate-500 font-mono">Paste code or Import</span>
+                </div>
+                
+                <textarea id="inputHtml" 
+                    placeholder="Paste your index.html content here..." 
+                    class="flex-1 w-full p-4 font-mono text-sm resize-none focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/50" 
+                    spellcheck="false"><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Simple Test</title>
+    <style>
+        body { font-family: sans-serif; padding: 2rem; background: #f0f9ff; }
+        .card { background: white; padding: 1rem; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Hello World</h1>
+        <button id="btn">Click Me</button>
+    </div>
+
+    <script>
+        const config = [
+            { id: 1, name: 'Test' },
+            { id: 2, name: 'Another' }
+        ];
+
+        document.getElementById('btn').addEventListener('click', () => {
+            alert('Hello! Config length: ' + config.length);
+        });
+    </script>
+</body>
+</html></textarea>
+                
+                <div class="p-4 bg-slate-50 border-t border-slate-200">
+                    <button onclick="processHtml()" id="processBtn" class="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition-all shadow-md hover:shadow-lg active:scale-[0.98]">
+                        <span>Separate Files</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Column: Output -->
+            <div class="flex flex-col bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden relative">
+                
+                <!-- Tab Navigation -->
+                <div class="flex items-center bg-slate-100 border-b border-slate-200 overflow-x-auto no-scrollbar" id="tabsContainer">
+                    <button onclick="switchTab('html')" class="tab-btn active flex items-center gap-2 px-5 py-3 font-medium text-sm border-r border-slate-200 transition-colors whitespace-nowrap text-slate-500 hover:text-slate-700 hover:bg-slate-50" data-tab="html">
+                        <span class="text-orange-600 font-bold">&lt;/&gt;</span> index.html
+                    </button>
+                    <button onclick="switchTab('css')" class="tab-btn flex items-center gap-2 px-5 py-3 font-medium text-sm border-r border-slate-200 transition-colors whitespace-nowrap text-slate-500 hover:text-slate-700 hover:bg-slate-50" data-tab="css">
+                        <span class="text-blue-500 font-bold">#</span> style.css
+                    </button>
+                    <button onclick="switchTab('js')" class="tab-btn flex items-center gap-2 px-5 py-3 font-medium text-sm border-r border-slate-200 transition-colors whitespace-nowrap text-slate-500 hover:text-slate-700 hover:bg-slate-50" data-tab="js">
+                        <span class="text-yellow-500 font-bold">JS</span> JavaScript
+                    </button>
+                </div>
+
+                <!-- Content Area -->
+                <div class="flex-1 relative bg-[#1e1e1e] group overflow-hidden flex">
+                    <!-- Editor -->
+                    <div class="flex-1 relative">
+                         <!-- Empty State -->
+                        <div id="emptyState" class="absolute inset-0 flex flex-col items-center justify-center text-slate-500 bg-slate-50 z-10 transition-opacity duration-300">
+                            <div class="w-16 h-16 mb-4 bg-slate-200 rounded-full flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-400"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            </div>
+                            <p class="text-lg font-medium">Ready to Process</p>
+                            <p class="text-sm">Click "Separate Files" to start</p>
+                        </div>
+
+                        <!-- Code Display -->
+                        <div id="codeContainer" class="absolute inset-0 overflow-auto custom-scrollbar opacity-0 transition-opacity duration-300">
+                            <pre id="codeOutput" class="p-4 text-sm font-mono min-w-full"></pre>
+                        </div>
+                    </div>
+
+                    <!-- Copy Button -->
+                    <div id="copyOverlay" class="hidden absolute top-4 right-4 group-hover:block z-20">
+                        <button onclick="copyCurrent()" class="flex items-center gap-2 px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white text-xs font-medium rounded-lg shadow-lg backdrop-blur-sm transition-all">
+                            <span id="copyText">Copy Code</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Export Toolbar -->
+                <div id="exportToolbar" class="bg-slate-50 border-t border-slate-200 p-3 flex flex-wrap gap-2 justify-between items-center opacity-50 pointer-events-none transition-opacity duration-300">
+                    <div class="text-xs text-slate-500 font-medium px-2" id="downloadStatus">Download Files:</div>
+                    <div class="flex gap-2">
+                        <button onclick="downloadCurrent()" class="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded text-xs font-medium text-slate-700 shadow-sm transition-colors">
+                            Current File
+                        </button>
+                        <div class="w-px h-6 bg-slate-300 mx-1"></div>
+                        <button onclick="downloadAll()" id="dlAllBtn" class="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 rounded text-xs font-medium text-white shadow-sm transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 
+                            <span id="dlAllText">Download Zip</span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        const state = {
+            baseFilename: 'index',
+            inputHtml: '',
+            files: {}, 
+            currentTab: 'html', 
+            isProcessed: false
+        };
+
+        const elInput = document.getElementById('inputHtml');
+        const elFileInput = document.getElementById('fileInput');
+        const elFileName = document.getElementById('fileNameDisplay');
+        const elCodeOutput = document.getElementById('codeOutput');
+        const elEmptyState = document.getElementById('emptyState');
+        const elCodeContainer = document.getElementById('codeContainer');
+        const elExportToolbar = document.getElementById('exportToolbar');
+        const elDlAllText = document.getElementById('dlAllText');
+
+        elInput.addEventListener('input', (e) => {
+            state.inputHtml = e.target.value;
+            if(state.isProcessed) resetProcessedState(); 
+        });
+
+        elFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if(!file) return;
+            state.baseFilename = file.name.replace(/\.[^/.]+$/, "");
+            elFileName.textContent = `Loaded: ${file.name}`;
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                elInput.value = evt.target.result;
+                state.inputHtml = evt.target.result;
+                resetProcessedState();
+            };
+            reader.readAsText(file);
+            e.target.value = null;
+        });
+
+        // --- UTILS: Dedent ---
+        function dedent(str) {
+            if (!str) return '';
+            const normalized = str.replace(/\r\n/g, '\n');
+            const lines = normalized.split('\n');
+            while (lines.length && lines[0].trim() === '') lines.shift();
+            while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
+            let minIndent = null;
+            for (const line of lines) {
+                if (line.trim().length === 0) continue;
+                const match = line.match(/^(\s*)/);
+                const indent = match ? match[1].length : 0;
+                if (minIndent === null || indent < minIndent) minIndent = indent;
+            }
+            if (minIndent === null || minIndent === 0) return lines.join('\n');
+            return lines.map(line => line.length >= minIndent ? line.substring(minIndent) : line).join('\n');
+        }
+
+        function processHtml() {
+            const rawHtml = elInput.value;
+            if(!rawHtml.trim()) return;
+
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(rawHtml, 'text/html');
+            state.files = {};
+
+            // --- CSS Extraction ---
+            const styleTags = doc.querySelectorAll('style');
+            let cssContent = '';
+            styleTags.forEach(tag => { 
+                cssContent += dedent(tag.innerHTML) + '\n\n'; 
+                tag.remove(); 
+            });
+            state.files['style.css'] = cssContent.trim();
+            if(cssContent.trim() && !doc.querySelector('link[href="style.css"]')) {
+                const link = doc.createElement('link');
+                link.rel = 'stylesheet'; link.href = 'style.css';
+                doc.head.appendChild(link);
+            }
+
+            // --- JS Extraction (BODY ONLY) ---
+            // Only select scripts inside the body!
+            const scriptTags = doc.body ? doc.body.querySelectorAll('script') : [];
+            let rawJs = '';
+            let detectedModule = false;
+            
+            scriptTags.forEach(tag => {
+                const typeAttr = tag.getAttribute('type');
+                const hasSrc = tag.hasAttribute('src');
+                
+                let isJs = true;
+                if (typeAttr) {
+                    const t = typeAttr.trim().toLowerCase();
+                    if (t === 'module') detectedModule = true;
+                    // Skip non-js types
+                    if (t === 'application/ld+json' || t === 'text/html' || t === 'text/plain' || t.includes('shader')) {
+                        isJs = false;
+                    }
+                }
+
+                if (!hasSrc && isJs) {
+                    const content = tag.textContent || tag.innerText;
+                    if(content && content.trim()) {
+                        if (content.match(/^\s*import\s/m) || content.match(/^\s*export\s/m)) detectedModule = true;
+                        
+                        // Add buffer newlines to avoid comment collisions, use dedent
+                        rawJs += `/* extracted block */\n` + dedent(content) + '\n;\n\n'; 
+                    }
+                    tag.remove();
+                }
+            });
+
+            // Store single consolidated script file
+            state.files['script.js'] = rawJs.trim();
+            
+            // Link it in HTML
+            const s = doc.createElement('script');
+            s.src = 'script.js';
+            if (detectedModule) s.type = 'module';
+            doc.body.appendChild(s);
+
+            // --- HTML Finalization ---
+            state.files[`${state.baseFilename}.html`] = `<!DOCTYPE html>\n` + doc.documentElement.outerHTML;
+
+            // UI
+            state.isProcessed = true;
+            updateUI();
+        }
+
+        function updateUI() {
+            elEmptyState.style.opacity = '0';
+            elEmptyState.style.zIndex = '-1';
+            elCodeContainer.style.opacity = '1';
+            elExportToolbar.style.opacity = '1';
+            elExportToolbar.style.pointerEvents = 'auto';
+            document.getElementById('copyOverlay').classList.remove('hidden');
+            switchTab(state.currentTab);
+        }
+
+        function switchTab(tabId) {
+            state.currentTab = tabId;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if(btn.dataset.tab === tabId) {
+                    btn.classList.add('active');
+                    btn.classList.remove('text-slate-500', 'hover:bg-slate-50');
+                } else {
+                    btn.classList.remove('active');
+                    btn.classList.add('text-slate-500', 'hover:bg-slate-50');
+                }
+            });
+
+            let content = '';
+            if (tabId === 'html') content = state.files[`${state.baseFilename}.html`];
+            else if (tabId === 'css') content = state.files['style.css'];
+            else if (tabId === 'js') content = state.files['script.js'];
+
+            displayCode(content, tabId);
+        }
+
+        function displayCode(content, type) {
+            elCodeOutput.textContent = content || `/* No content */`;
+            elCodeOutput.className = 'p-4 text-sm font-mono min-w-full'; 
+            if(type === 'html') elCodeOutput.classList.add('code-html');
+            if(type === 'css') elCodeOutput.classList.add('code-css');
+            if(type === 'js') elCodeOutput.classList.add('code-js');
+        }
+
+        function downloadCurrent() {
+            let filename, content;
+            if(state.currentTab === 'html') {
+                filename = `${state.baseFilename}.html`;
+                content = state.files[`${state.baseFilename}.html`];
+            } else if (state.currentTab === 'css') {
+                filename = 'style.css';
+                content = state.files['style.css'];
+            } else if (state.currentTab === 'js') {
+                filename = 'script.js';
+                content = state.files['script.js'];
+            }
+            if(content) triggerDownload(content, filename);
+        }
+
+        function downloadAll() {
+            const zip = new JSZip();
+            
+            // Add all files from state to zip
+            Object.keys(state.files).forEach(filename => {
+                const content = state.files[filename];
+                if(content) zip.file(filename, content);
+            });
+
+            zip.generateAsync({type:"blob", mimeType: "application/zip"}).then(function(content) {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(content);
+                a.download = `${state.baseFilename}_bundle.zip`;
+                a.click();
+            });
+        }
+
+        function triggerDownload(content, filename) {
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function copyCurrent() {
+            navigator.clipboard.writeText(elCodeOutput.textContent).then(() => {
+                const btnText = document.getElementById('copyText');
+                const original = btnText.textContent;
+                btnText.textContent = 'Copied!';
+                setTimeout(() => btnText.textContent = original, 2000);
+            });
+        }
+
+        function resetApp() {
+            state.inputHtml = '';
+            state.files = {};
+            state.isProcessed = false;
+            elInput.value = '';
+            
+            // UI Reset
+            state.isProcessed = false;
+            elEmptyState.style.opacity = '1';
+            elEmptyState.style.zIndex = '10';
+            elCodeContainer.style.opacity = '0';
+            elExportToolbar.style.opacity = '0.5';
+            elExportToolbar.style.pointerEvents = 'none';
+            document.getElementById('copyOverlay').classList.add('hidden');
+            elFileName.textContent = 'Paste code or Import';
+        }
+    </script>
+</body>
+</html>
